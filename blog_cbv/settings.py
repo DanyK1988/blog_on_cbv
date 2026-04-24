@@ -24,7 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-##(p8jwrl4i-j-n_g&jejkpu$kdsry9z=5_1%@e31j&bx0zkxh"
+SECRET_KEY = os.environ.get("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -44,6 +44,9 @@ INSTALLED_APPS = [
     "apps.blog.apps.BlogConfig",
     'mptt',
     'django_mptt_admin',
+    'debug_toolbar',
+    'apps.accounts',
+
 ]
 
 MIDDLEWARE = [
@@ -54,6 +57,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
 ]
 
 ROOT_URLCONF = "blog_cbv.urls"
@@ -75,7 +79,13 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "blog_cbv.wsgi.application"
 
+def show_toolbar(request):
+    return True
 
+
+DEBUG_TOOLBAR_CONFIG = {
+    "SHOW_TOOLBAR_CALLBACK": show_toolbar,
+}
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 

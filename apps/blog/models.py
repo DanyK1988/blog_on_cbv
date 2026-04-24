@@ -1,7 +1,20 @@
 from django.db import models
 from django.core.validators import FileExtensionValidator
 from django.contrib.auth.models import User
+from django.urls import reverse
+from apps.services.utils import unique_slugify
 from mptt.models import MPTTModel, TreeForeignKey
+
+class PostManager(models.Manager):
+    """
+    Кастомный менеджер для модели постов
+    """
+
+    def get_queryset(self):
+        """
+        Список постов (SQL запрос с фильтрацией по статусу опубликованно)
+        """
+        return super().get_queryset().filter(status='published')
 
 class Post(models.Model):
     '''
@@ -14,7 +27,7 @@ class Post(models.Model):
     )
 
     title = models.CharField(verbose_name='Название записи', max_length=255)
-    slug = models.SlugField(verbose_name='URL', max_length=255, unique=True, blank=True)
+    slug = models.SlugField(verbose_name='URL', max_length=255, blank=True)
     description = models.TextField(verbose_name='Краткое описание', max_length=255)
     text = models.TextField(verbose_name='Полный текст поста')
     category = TreeForeignKey(to='Category', on_delete=models.PROTECT, related_name='posts', verbose_name='Категория',
@@ -35,6 +48,15 @@ class Post(models.Model):
                                 related_name='updater_posts', blank=True)
     fixed = models.BooleanField(verbose_name='Прикреплено', default=False)
 
+    objects = models.Manager()
+    custom = PostManager()
+
+    def get_queryset(self):
+        """
+        Список постов (SQL запрос с фильтрацией по статусу опубликованно)
+        """
+        return super().get_queryset().select_related('author', 'category').filter(status='published')
+
     class Meta:
         db_table = 'blog_post'
         ordering = ['-fixed', '-create']
@@ -44,6 +66,16 @@ class Post(models.Model):
 
     def __str__(self):
         return self.title
+
+    def get_absolute_url(self):
+        '''
+        Получаем прямую ссылку на статью
+        '''
+        return reverse('post_detail', kwargs={'slug': self.slug})
+
+    def save(self, *args, **kwargs):
+        self.slug = unique_slugify(self, self.title, self.slug)
+        super().save(*args, **kwargs)
 
 
 class Category(MPTTModel):
@@ -76,6 +108,12 @@ class Category(MPTTModel):
         verbose_name = 'Категория'
         verbose_name_plural = 'Категории'
         db_table = 'app_categories'
+
+    def get_absolute_url(self):
+        """
+        Получаем прямую ссылку на категорию
+        """
+        return reverse('post_by_category', kwargs={'slug': self.slug})
 
     def __str__(self):
         return self.title
